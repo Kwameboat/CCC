@@ -56,6 +56,23 @@ The script asks for:
 
 At the end it prints the exact settings for the console and for OBS.
 
+## Running it on Coolify instead
+
+If you already have a Coolify server, skip sections 1–2 and deploy the streamer from this repo:
+
+1. Coolify → your project → **+ New → Resource → Public Repository** →
+   `https://github.com/Kwameboat/CCC`, build pack **Docker Compose**,
+   base directory `/streaming-server`, compose file `/docker-compose.coolify.yml`.
+2. **Environment variables:** set `PUBLISH_PASSWORD` (12+ letters/numbers). It is the
+   broadcast password and is never stored in Git.
+3. **Domain** for the `mediamtx` service: e.g. `https://live.yourchurch.org` (or an `sslip.io`
+   address) — Coolify's proxy serves HLS over HTTPS on it, so Caddy is not needed.
+4. Deploy. Port **1935** (RTMP) is published on the server; make sure the server firewall allows it.
+5. In the console set *Server web address* to the domain above and *Server RTMP address* to
+   `rtmp://<server address>:1935`. OBS settings are the same as in section 4.
+
+Recordings live in the `recordings` Docker volume of that resource (14 days).
+
 ## 3. Connect the church app
 
 Console → **Online Service** → **Streaming server** → enter the *Server web address* and

@@ -7,7 +7,7 @@ export const hasSupabaseConfig = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 if (!hasSupabaseConfig) {
   console.error(
-    'CCC: Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. Copy .env.example to .env.local and set Vercel env vars.'
+    'CCC: Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. Copy .env.example to .env.local and set the build variables in Coolify.'
   );
 }
 

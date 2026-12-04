@@ -1,0 +1,27 @@
+# Church streaming server on Coolify (Docker Compose build pack, base directory /streaming-server).
+#
+# - OBS / encoders publish over RTMP on port 1935 (opened directly on the server).
+# - Members watch over HTTPS: Coolify's proxy serves HLS from port 8888 on the domain you set
+#   for the "mediamtx" service in Coolify.
+# - Set PUBLISH_PASSWORD in Coolify (12+ letters/numbers). It becomes the password of the
+#   "publisher" user in mediamtx.yml (authInternalUsers entry #1).
+#
+# For a plain server without Coolify, use docker-compose.yml + setup.sh instead.
+services:
+  mediamtx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - MTX_AUTHINTERNALUSERS_1_PASS=${PUBLISH_PASSWORD:?Set PUBLISH_PASSWORD in Coolify}
+      - SERVICE_FQDN_MEDIAMTX_8888
+    ports:
+      - "1935:1935"
+    expose:
+      - "8888"
+    volumes:
+      - recordings:/recordings
+
+volumes:
+  recordings:
