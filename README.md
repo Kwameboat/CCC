@@ -54,7 +54,9 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
    - **Domains:** set your domain (e.g. `https://charischristiancenter.org`) and point its DNS
      `A` record at the Coolify server's IP. Coolify issues the HTTPS certificate.
    - Turn on **Auto Deploy** (Coolify GitHub App) or add the Coolify deploy webhook in GitHub
-     so pushes to `main` redeploy.
+     so pushes to `main` redeploy. The live setup uses the **kwameboat** GitHub App source for both
+     `ccc-website` and `ccc-streamer` (live streaming server, see [`streaming-server/`](streaming-server/README.md)),
+     so merging to `main` redeploys both automatically.
    - Routing and headers (SPA fallback for `/live` and `/console`, `sw.js` / `version.json`
      no-cache, security headers) live in [`nginx.conf`](nginx.conf).
    - Test locally: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t ccc .`
