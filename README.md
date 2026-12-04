@@ -36,19 +36,30 @@ Production church management console for Charis Christian Center.
      screen will then say it cannot reach the server. Restore it from the Supabase dashboard.
    - Enable Realtime on `attendance` if using the live kiosk feed.
 
-2. **Environment variables** (local `.env.local` and Vercel Production/Preview)
+2. **Environment variables** (local `.env.local` and Coolify, as Build Variables)
 
 ```bash
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
-# Never enable on Vercel Production:
+# Never enable in production:
 # VITE_ENABLE_DEMO_LOGIN=true
 ```
 
-3. **Vercel**
-   - Connect this repo (already live at `ccc-neon-nu.vercel.app`).
-   - Set the two `VITE_*` vars above.
-   - Redeploy after saving env vars.
+3. **Coolify** (hosting — builds from the [`Dockerfile`](Dockerfile), served by nginx)
+   - Coolify → **Projects → + New → Resource → Public Repository** (or *Private Repository (GitHub App)*),
+     repo `https://github.com/Kwameboat/CCC`, branch `main`.
+   - **Build Pack:** `Dockerfile`. **Ports Exposes:** `80`.
+   - **Environment Variables:** add the two `VITE_*` vars above and tick **Build Variable** on each
+     (Vite bakes them into the bundle at build time; runtime-only vars are ignored).
+   - **Domains:** set your domain (e.g. `https://charischristiancenter.org`) and point its DNS
+     `A` record at the Coolify server's IP. Coolify issues the HTTPS certificate.
+   - Turn on **Auto Deploy** (Coolify GitHub App) or add the Coolify deploy webhook in GitHub
+     so pushes to `main` redeploy.
+   - Routing and headers (SPA fallback for `/live` and `/console`, `sw.js` / `version.json`
+     no-cache, security headers) live in [`nginx.conf`](nginx.conf).
+   - Test locally: `docker build --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... -t ccc .`
+     then `docker run -p 8080:80 ccc`.
+   - `vercel.json` is kept only until the Vercel project is retired.
 
 4. **Verify**
    - `npm run build` succeeds.
