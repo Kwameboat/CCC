@@ -25,6 +25,7 @@ import { supabase } from '../lib/supabase';
 import { showToast } from '../lib/toast';
 import { parseStreamUrl, providerLabel, churchStreamUrl } from '../lib/embed';
 import HlsPlayer from './HlsPlayer';
+import GoLivePanel from './GoLivePanel';
 
 export interface LiveStream {
   id: string;
@@ -75,6 +76,7 @@ interface ServerSettings {
   web_url: string;
   rtmp_url: string;
   stream_path: string;
+  whip_url: string;
 }
 
 const emptyForm = () => ({
@@ -113,7 +115,9 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
   const publicLink = `${window.location.origin}/live`;
 
   // ---- Church streaming server settings
-  const [server, setServer] = useState<ServerSettings>({ web_url: '', rtmp_url: '', stream_path: 'live' });
+  const [server, setServer] = useState<ServerSettings>({ web_url: '', rtmp_url: '', stream_path: 'live', whip_url: '' });
+  // whip_url arrives with migration 011; older databases simply don't offer Go live yet
+  const [whipColumn, setWhipColumn] = useState(false);
   const [serverAvailable, setServerAvailable] = useState(true);
   const [serverOpen, setServerOpen] = useState(false);
   const [serverSaving, setServerSaving] = useState(false);
@@ -122,7 +126,7 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
   useEffect(() => {
     supabase
       .from('streaming_settings')
-      .select('web_url, rtmp_url, stream_path')
+      .select('*')
       .eq('id', 'main')
       .maybeSingle()
       .then(({ data, error }) => {
@@ -131,7 +135,13 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
           return;
         }
         if (data) {
-          setServer({ web_url: data.web_url || '', rtmp_url: data.rtmp_url || '', stream_path: data.stream_path || 'live' });
+          setServer({
+            web_url: data.web_url || '',
+            rtmp_url: data.rtmp_url || '',
+            stream_path: data.stream_path || 'live',
+            whip_url: data.whip_url || '',
+          });
+          setWhipColumn('whip_url' in data);
           if (!data.web_url) setServerOpen(true);
         }
       });
@@ -141,12 +151,17 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
     e.preventDefault();
     const web = server.web_url.trim().replace(/\/+$/, '');
     const rtmp = server.rtmp_url.trim().replace(/\/+$/, '');
+    const whip = server.whip_url.trim().replace(/\/+$/, '');
     if (web && !/^https:\/\/[^/\s]+$/i.test(web)) {
       showToast('Server web address must look like https://live.yourchurch.org', 'error');
       return;
     }
     if (rtmp && !/^rtmps?:\/\/[^/\s]+(:\d+)?$/i.test(rtmp)) {
       showToast('RTMP address must look like rtmp://live.yourchurch.org:1935', 'error');
+      return;
+    }
+    if (whip && !/^https:\/\/[^/\s]+$/i.test(whip)) {
+      showToast('Go live address must look like https://whip.yourchurch.org', 'error');
       return;
     }
     setServerSaving(true);
@@ -156,6 +171,7 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
       web_url: web || null,
       rtmp_url: rtmp || null,
       stream_path: server.stream_path || 'live',
+      ...(whipColumn ? { whip_url: whip || null } : {}),
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id || null,
     });
@@ -164,7 +180,7 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
       showToast(error.message, 'error');
       return;
     }
-    setServer({ ...server, web_url: web, rtmp_url: rtmp });
+    setServer({ ...server, web_url: web, rtmp_url: rtmp, whip_url: whip });
     showToast('Streaming server saved.', 'success');
   };
 
@@ -499,6 +515,20 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
                     onChange={(e) => setServer({ ...server, rtmp_url: e.target.value })}
                   />
                 </div>
+                {whipColumn && (
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                      Go live (WebRTC) address
+                    </label>
+                    <input
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm"
+                      placeholder="https://whip.yourchurch.org"
+                      value={server.whip_url}
+                      onChange={(e) => setServer({ ...server, whip_url: e.target.value })}
+                    />
+                    <p className="mt-1 text-[11px] text-slate-400">For “Go live from this device”. Leave empty to use OBS only.</p>
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={serverSaving}
@@ -542,6 +572,11 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
             </div>
           )}
         </div>
+      )}
+
+      {/* Broadcast straight from this device's camera */}
+      {serverAvailable && whipColumn && (
+        <GoLivePanel whipUrl={server.whip_url} streamPath={server.stream_path} liveTitle={liveStream?.title || null} />
       )}
 
       {/* Status cards */}
