@@ -4,7 +4,9 @@ Stream services **inside the church app** — members watch on the website (`/li
 app's own player. No YouTube, Facebook or any other third-party app.
 
 ```
-OBS / camera encoder / phone app ──RTMP──▶  your server (MediaMTX)  ──HTTPS/HLS──▶  church app player
+OBS / camera encoder / phone app ──RTMP──────▶
+                                                 your server (MediaMTX)  ──HTTPS/HLS──▶  church app player
+console "Go live from this device" ──WebRTC──▶
 ```
 
 Everything here is free and open source: **MediaMTX** (streaming), **Caddy** (free HTTPS
@@ -26,7 +28,8 @@ certificates), running on **Oracle Cloud's Always Free** server.
    - Create. If Oracle says *out of capacity*, try again later or pick another availability domain.
 3. Open the ports in Oracle's network firewall:
    Instance → **Subnet** → **Default Security List** → **Add Ingress Rules**, source `0.0.0.0/0`,
-   TCP, destination ports **80**, **443** and **1935** (one rule each, or `80,443,1935`).
+   TCP, destination ports **80**, **443**, **1935** and **8189** (`80,443,1935,8189`), plus one
+   **UDP** rule for port **8189** (camera broadcasts from the console).
 
 > **Keep it free and running:** Oracle may reclaim Always Free servers that stay almost idle for
 > a week. Upgrading the account to *Pay As You Go* (still free if you stay within Always Free
@@ -67,16 +70,23 @@ If you already have a Coolify server, skip sections 1–2 and deploy the streame
    broadcast password and is never stored in Git.
 3. **Domain** for the `mediamtx` service: e.g. `https://live.yourchurch.org` (or an `sslip.io`
    address) — Coolify's proxy serves HLS over HTTPS on it, so Caddy is not needed.
-4. Deploy. Port **1935** (RTMP) is published on the server; make sure the server firewall allows it.
-5. In the console set *Server web address* to the domain above and *Server RTMP address* to
-   `rtmp://<server address>:1935`. OBS settings are the same as in section 4.
+4. **Second domain** for the `mediamtx` service, on port **8889**: e.g.
+   `https://whip.yourchurch.org` — this is the *Go live (WebRTC) address* used by the console's
+   camera broadcast. In Coolify → Domains → *Add domain*, pick service `mediamtx`, port `8889`.
+5. If the server's public IP isn't `77.216.159.71`, set `WEBRTC_PUBLIC_HOST` to it.
+6. Deploy. Ports **1935** (RTMP) and **8189** TCP+UDP (WebRTC media) are published on the
+   server; make sure the server firewall allows them.
+7. In the console set *Server web address* to the first domain, *Server RTMP address* to
+   `rtmp://<server address>:1935` and *Go live (WebRTC) address* to the second domain.
+   OBS settings are the same as in section 4.
 
 Recordings live in the `recordings` Docker volume of that resource (14 days).
 
 ## 3. Connect the church app
 
-Console → **Online Service** → **Streaming server** → enter the *Server web address* and
-*Server RTMP address* printed by the script → **Save**.
+Console → **Online Service** → **Streaming server** → enter the *Server web address*,
+*Server RTMP address* and *Go live (WebRTC) address* printed by the script → **Save**.
+(The Go live box appears after `supabase/migrations/011_streaming_whip.sql` has been run.)
 
 When you schedule a service, choose **Church streaming server** as the source.
 
@@ -95,6 +105,13 @@ encoder x264 (or hardware), audio 128 Kbps. **Video:** 1280×720 at 30 fps is a 
 
 Start streaming in OBS, then press **Go live** in the console. Members see it on `/live` within
 a few seconds.
+
+## 5. Or go live from the console (no OBS)
+
+Console → **Online Service** → **Go live from this device**: turn on the camera, pick the
+camera, microphone and quality, type the broadcast password and press **Start broadcast**.
+Works in current Chrome, Edge, Safari and Firefox on phones and computers. Keep the page open
+while broadcasting. Then press **Go live** on the scheduled service as usual.
 
 ## Capacity
 

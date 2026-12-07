@@ -1,4 +1,9 @@
 # Free HTTPS certificate from Let's Encrypt, renewed automatically.
 {$STREAM_DOMAIN} {
+	# "Go live from this device" in the console publishes here (WHIP): /<path>/whip[/<session>]
+	@whip path_regexp whip ^/[^/]+/whip(/.*)?$
+	reverse_proxy @whip mediamtx:8889
+
+	# Everything else is HLS playback
 	reverse_proxy mediamtx:8888
 }

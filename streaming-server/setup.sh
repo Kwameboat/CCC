@@ -23,12 +23,14 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 docker compose version >/dev/null 2>&1 || apt-get install -y docker-compose-v2
 
-echo "== 2/5 Opening firewall ports 80, 443 (HTTPS) and 1935 (RTMP)"
+echo "== 2/5 Opening firewall ports 80, 443 (HTTPS), 1935 (RTMP) and 8189 (WebRTC Go live)"
 if command -v iptables >/dev/null 2>&1; then
   for port in 80 443 1935; do
     iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2>/dev/null \
       || iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
   done
+  iptables -C INPUT -p tcp --dport 8189 -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport 8189 -j ACCEPT
+  iptables -C INPUT -p udp --dport 8189 -j ACCEPT 2>/dev/null || iptables -I INPUT -p udp --dport 8189 -j ACCEPT
   if command -v netfilter-persistent >/dev/null 2>&1; then
     netfilter-persistent save
   else
@@ -36,7 +38,7 @@ if command -v iptables >/dev/null 2>&1; then
   fi
 fi
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
-  ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 1935/tcp
+  ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 1935/tcp && ufw allow 8189/tcp && ufw allow 8189/udp
 fi
 
 echo "== 3/5 Broadcast password"
@@ -55,8 +57,8 @@ else
 fi
 
 echo "== 4/5 Web address"
+PUBLIC_IP="$(curl -fsS -4 https://ifconfig.me || true)"
 if [[ ! -f .env ]]; then
-  PUBLIC_IP="$(curl -fsS -4 https://ifconfig.me || true)"
   DEFAULT_DOMAIN=""
   [[ -n "$PUBLIC_IP" ]] && DEFAULT_DOMAIN="${PUBLIC_IP//./-}.sslip.io"
   echo "Enter the address viewers will use, e.g. live.yourchurch.org"
@@ -68,6 +70,14 @@ if [[ ! -f .env ]]; then
     exit 1
   fi
   echo "STREAM_DOMAIN=${DOMAIN}" > .env
+fi
+# WebRTC (Go live from the console) needs the server's public IP
+if ! grep -q '^PUBLIC_IP=' .env; then
+  if [[ -z "$PUBLIC_IP" ]]; then
+    echo "Could not detect the public IP. Add PUBLIC_IP=<server IP> to .env and run setup again."
+    exit 1
+  fi
+  echo "PUBLIC_IP=${PUBLIC_IP}" >> .env
 fi
 # shellcheck disable=SC1091
 source .env
@@ -85,6 +95,7 @@ cat <<EOF
  In the church console → Online Service → Streaming server, enter:
    Server web address : https://${STREAM_DOMAIN}
    Server RTMP address: rtmp://${STREAM_DOMAIN}:1935
+   Go live (WebRTC) address: https://${STREAM_DOMAIN}
 
  OBS settings (Settings → Stream → Service: Custom):
    Server     : rtmp://${STREAM_DOMAIN}:1935

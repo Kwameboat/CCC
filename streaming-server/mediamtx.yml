@@ -45,9 +45,20 @@ hlsVariant: lowLatency
 hlsAlwaysRemux: true
 hlsTrustedProxies: ["172.16.0.0/12", "10.0.0.0/8"]
 
+# WebRTC: lets the console's "Go live from this device" button publish the camera (WHIP).
+# Publishing still needs the publisher password; watching stays HLS.
+webrtc: true
+webrtcAddress: :8889
+webrtcAllowOrigins: ["*"]
+webrtcTrustedProxies: ["172.16.0.0/12", "10.0.0.0/8"]
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# Container IPs are useless to browsers; the server's public IP comes from
+# MTX_WEBRTCADDITIONALHOSTS (set in docker-compose).
+webrtcIPsFromInterfaces: false
+
 # Not needed — keep the attack surface small.
 rtsp: false
-webrtc: false
 srt: false
 api: false
 metrics: false

@@ -7,10 +7,16 @@ services:
     volumes:
       - ./mediamtx.yml:/mediamtx.yml:ro
       - ./recordings:/recordings
+    environment:
+      # Server's public IP, sent to browsers for WebRTC ("Go live from this device")
+      - MTX_WEBRTCADDITIONALHOSTS=${PUBLIC_IP}
     ports:
       - "1935:1935" # RTMP ingest from OBS / encoder
+      - "8189:8189/udp" # WebRTC media from the console camera
+      - "8189:8189/tcp" # WebRTC media fallback when UDP is blocked
     expose:
       - "8888" # HLS, reachable only through Caddy
+      - "8889" # WebRTC/WHIP, reachable only through Caddy
 
   caddy:
     image: caddy:2.11.9

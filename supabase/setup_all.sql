@@ -1464,5 +1464,9 @@ CREATE POLICY "Staff insert streaming settings" ON streaming_settings
   FOR INSERT TO authenticated WITH CHECK (public.staff_can(ARRAY['online']));
 
 GRANT SELECT, INSERT, UPDATE ON streaming_settings TO authenticated;
+
+-- 011: WebRTC (WHIP) address for "Go live from this device"
+ALTER TABLE streaming_settings
+  ADD COLUMN IF NOT EXISTS whip_url TEXT CHECK (whip_url IS NULL OR whip_url ~* '^https://[^/\s]+/?$');
 -- No anon access: members only ever see the playback link on a public live stream.
 

@@ -16,10 +16,15 @@ services:
     environment:
       - MTX_AUTHINTERNALUSERS_1_PASS=${PUBLISH_PASSWORD:?Set PUBLISH_PASSWORD in Coolify}
       - SERVICE_FQDN_MEDIAMTX_8888
+      # Public IP/host of the server, sent to browsers for WebRTC (Go live from this device).
+      - MTX_WEBRTCADDITIONALHOSTS=${WEBRTC_PUBLIC_HOST:-77.216.159.71}
     ports:
       - "1935:1935"
+      - "8189:8189/udp" # WebRTC media (camera from the console)
+      - "8189:8189/tcp" # WebRTC media fallback when UDP is blocked
     expose:
-      - "8888"
+      - "8888" # HLS (watch) — give it a domain in Coolify
+      - "8889" # WebRTC/WHIP (Go live) — give it a second domain in Coolify
     volumes:
       - recordings:/recordings
 
