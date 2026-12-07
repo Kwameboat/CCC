@@ -113,6 +113,14 @@ camera, microphone and quality, type the broadcast password and press **Start br
 Works in current Chrome, Edge, Safari and Firefox on phones and computers. Keep the page open
 while broadcasting. Then press **Go live** on the scheduled service as usual.
 
+For more than one camera, switch to the **Studio (scenes & sources)** tab: an OBS-style mixer in
+the browser. Build scenes from cameras, a shared screen or window (slides, lyrics), images and
+logos, video files, titles and lower thirds, and colour backgrounds. Drag and resize them on the
+preview, then switch scenes live (keys 1–9, cut or fade). It has an audio mixer for microphones,
+screen-share and video audio. The layout is remembered on that computer (video files and screen
+shares need picking again after a reload). Use Chrome or Edge on a laptop or desktop and keep the
+tab in front while broadcasting.
+
 ## Capacity
 
 - Each viewer uses roughly **1–1.5 GB per hour** at 720p.

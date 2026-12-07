@@ -26,6 +26,7 @@ import { showToast } from '../lib/toast';
 import { parseStreamUrl, providerLabel, churchStreamUrl } from '../lib/embed';
 import HlsPlayer from './HlsPlayer';
 import GoLivePanel from './GoLivePanel';
+import BroadcastStudio from './BroadcastStudio';
 
 export interface LiveStream {
   id: string;
@@ -118,6 +119,10 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
   const [server, setServer] = useState<ServerSettings>({ web_url: '', rtmp_url: '', stream_path: 'live', whip_url: '' });
   // whip_url arrives with migration 011; older databases simply don't offer Go live yet
   const [whipColumn, setWhipColumn] = useState(false);
+  // Which Go live tool is shown; both stay mounted so switching never cuts a broadcast
+  const [goLiveTab, setGoLiveTab] = useState<'quick' | 'studio'>(() =>
+    typeof localStorage !== 'undefined' && localStorage.getItem('ccc-go-live-tab') === 'studio' ? 'studio' : 'quick'
+  );
   const [serverAvailable, setServerAvailable] = useState(true);
   const [serverOpen, setServerOpen] = useState(false);
   const [serverSaving, setServerSaving] = useState(false);
@@ -576,7 +581,44 @@ const OnlineServiceView: React.FC<OnlineServiceViewProps> = ({ branchId, branchN
 
       {/* Broadcast straight from this device's camera */}
       {serverAvailable && whipColumn && (
-        <GoLivePanel whipUrl={server.whip_url} streamPath={server.stream_path} liveTitle={liveStream?.title || null} />
+        <div className="space-y-3">
+          {server.whip_url && (
+            <div className="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200">
+              {(
+                [
+                  ['quick', 'Quick camera'],
+                  ['studio', 'Studio (scenes & sources)'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setGoLiveTab(id);
+                    try {
+                      localStorage.setItem('ccc-go-live-tab', id);
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  className={`px-4 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-widest ${
+                    goLiveTab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={server.whip_url && goLiveTab !== 'quick' ? 'hidden' : ''}>
+            <GoLivePanel whipUrl={server.whip_url} streamPath={server.stream_path} liveTitle={liveStream?.title || null} />
+          </div>
+          {server.whip_url && (
+            <div className={goLiveTab !== 'studio' ? 'hidden' : ''}>
+              <BroadcastStudio whipUrl={server.whip_url} streamPath={server.stream_path} liveTitle={liveStream?.title || null} />
+            </div>
+          )}
+        </div>
       )}
 
       {/* Status cards */}
