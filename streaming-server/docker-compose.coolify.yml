@@ -15,7 +15,8 @@ services:
     restart: unless-stopped
     environment:
       - MTX_AUTHINTERNALUSERS_1_PASS=${PUBLISH_PASSWORD:?Set PUBLISH_PASSWORD in Coolify}
-      - SERVICE_FQDN_MEDIAMTX_8888
+      # No SERVICE_FQDN_* magic variable here: it would pin every domain to one port.
+      # Set the domains (and their ports 8888 / 8889) in Coolify → Domains instead.
       # Public IP/host of the server, sent to browsers for WebRTC (Go live from this device).
       - MTX_WEBRTCADDITIONALHOSTS=${WEBRTC_PUBLIC_HOST:-77.216.159.71}
     ports:
