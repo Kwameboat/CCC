@@ -82,6 +82,8 @@ const App: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  const sessionUserId = session ? ('isDemo' in session && session.isDemo ? 'demo' : session.user.id) : null;
+
   useEffect(() => {
     if (!session || !hasSupabaseConfig) return;
     if ('isDemo' in session && session.isDemo) {
@@ -95,7 +97,9 @@ const App: React.FC = () => {
     }
     fetchInitialData();
     loadProfile(session.user.id, session.user.email);
-  }, [session]);
+    // Keyed on the user, not the session object: Supabase hands out a new session on every token
+    // refresh and tab refocus, and reloading access unmounts the app (it would cut a live broadcast).
+  }, [sessionUserId]);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
